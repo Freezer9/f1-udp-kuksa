@@ -1,4 +1,4 @@
 python-jose
 pyjwt
 kuksa-client
-ctypes
+python-can

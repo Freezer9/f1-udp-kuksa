@@ -1,9 +1,10 @@
 class VSSPath:
     VEHICLE_SPEED = 'Vehicle.Speed'
+    VEHICLE_RANGE = 'Vehicle.Powertrain.TractionBattery.Range'
+    VEHICLE_STATEOFCHARGE_CURRENT = 'Vehicle.Powertrain.TractionBattery.StateOfCharge.Current'
     VEHICLE_ENGINE_SPEED = 'Vehicle.Powertrain.CombustionEngine.Speed'
     VEHICLE_INSIDE_TEMPERATURE = 'Vehicle.Cabin.HVAC.AmbientAirTemperature'
     VEHICLE_OUTSIDE_TEMPERATURE = 'Vehicle.Exterior.AirTemperature'
-    VEHICLE_RANGE = 'Vehicle.Powertrain.FuelSystem.Range'
     VEHICLE_FUEL_LEVEL = 'Vehicle.Powertrain.FuelSystem.RelativeLevel'
     VEHICLE_MEDIA_VOLUME = 'Vehicle.Cabin.Infotainment.Media.Volume'
     VEHICLE_MEDIA_BALANCE = 'Vehicle.Cabin.Infotainment.Media.Audio.Balance'

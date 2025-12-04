@@ -34,7 +34,7 @@ class F1DataProcessor:
 
         # Create reverse mapping from packet class to type name
         self.packet_type_mapping = {}
-        for packet_id, packet_class in HEADER_FIELD_TO_PACKET_TYPE.items():
+        for _, packet_class in HEADER_FIELD_TO_PACKET_TYPE.items():
             packet_name = packet_class.__name__
             # Map to the PACKETS dictionary values
             if packet_name == 'PacketMotionData':
@@ -126,8 +126,8 @@ class F1DataProcessor:
                     if not self.enable_kuksa:
                         self.websocket_server.add_data(
                             packet_type, packet_data)
-                        print(
-                            f"Sent {packet_type} to {len(self.websocket_server.clients)} clients")
+                        # print(
+                        #     f"Sent {packet_type} to {len(self.websocket_server.clients)} clients")
 
                     # Extract and send VSS data to KUKSA
                     if self.enable_kuksa:
@@ -135,8 +135,8 @@ class F1DataProcessor:
                             packet_type, packet_data)
                         if vss_data:
                             self.send_to_kuksa(vss_data)
-                            print(f"Extracted {len(vss_data)} VSS data points")
-                            print(vss_data)
+                            # print(f"Extracted {len(vss_data)} VSS data points")
+                            # print(vss_data)
 
             except Exception as e:
                 print(f"UDP Error: {e}")
@@ -166,17 +166,22 @@ class F1DataProcessor:
     def extract_vss_data(self, packet_type, packet_data):
         """Extract relevant data for VSS paths from F1 packets"""
         vss_data = {}
+        PLAYER_INDEX = 7
 
         # Extract data based on packet type
         if packet_type == PACKETS['carTelemetry']:
             # Car Telemetry Data - contains speed, RPM, temperatures, etc.
             car_telemetry = packet_data.get('m_carTelemetryData', [])
+            car_header = packet_data.get(
+                'm_header', {}).get('m_playerCarIndex', 0)
+
             if car_telemetry and len(car_telemetry) > 0:
-                player_car = car_telemetry[0]  # Player is usually index 0
+                # Player is usually index 0
+                player_car = car_telemetry[PLAYER_INDEX]
 
                 # Speed (convert from m/s to km/h)
                 if 'm_speed' in player_car:
-                    vss_data[VSSPath.VEHICLE_SPEED] = player_car['m_speed'] * 3.6
+                    vss_data[VSSPath.VEHICLE_SPEED] = player_car['m_speed']
 
                 # Engine RPM
                 if 'm_engineRPM' in player_car:
@@ -188,6 +193,8 @@ class F1DataProcessor:
 
                 # Tire Pressures (convert from PSI to kPa if needed)
                 tire_pressures = ['m_tyresPressure']
+
+                print("Tire Pressures Data:", player_car)
                 for tire_field in tire_pressures:
                     if tire_field in player_car and len(player_car[tire_field]) >= 4:
                         tires = player_car[tire_field]
@@ -204,20 +211,19 @@ class F1DataProcessor:
             # Car Status Data - contains fuel level, etc.
             car_status = packet_data.get('m_carStatusData', [])
             if car_status and len(car_status) > 0:
-                player_car = car_status[0]
+                player_car = car_status[PLAYER_INDEX]
 
-                # Fuel Level (convert to percentage)
-                if 'm_fuelInTank' in player_car and 'm_fuelCapacity' in player_car:
-                    fuel_tank = player_car['m_fuelInTank']
-                    fuel_capacity = player_car['m_fuelCapacity']
-                    if fuel_capacity > 0:
-                        vss_data[VSSPath.VEHICLE_FUEL_LEVEL] = (
-                            fuel_tank / fuel_capacity) * 100
+                MAX_ERS_JOULES = 4000000.0
+                ers_joules = player_car['m_ersStoreEnergy']
+                ers_percent = int(
+                    round((ers_joules / MAX_ERS_JOULES) * 100))
+                ers_percent = max(0, min(100, ers_percent))
 
-                # Calculate estimated range (simplified calculation)
-                if 'm_fuelInTank' in player_car:
-                    # Rough estimate: 1 liter = 10km range (adjust based on F1 consumption)
-                    estimated_range = player_car['m_fuelInTank'] * 10
+                if 'm_ersStoreEnergy' in player_car:
+                    vss_data[VSSPath.VEHICLE_STATEOFCHARGE_CURRENT] = ers_percent
+
+                if 'm_ersStoreEnergy' in player_car:
+                    estimated_range = ers_percent * 10
                     vss_data[VSSPath.VEHICLE_RANGE] = estimated_range
 
         elif packet_type == PACKETS['session']:
@@ -245,8 +251,8 @@ class F1DataProcessor:
                     path: datapoint
                 })
 
-            if updates:
-                print(f"Sent {len(updates)} updates to KUKSA")
+            # if updates:
+            #     print(f"Sent {len(updates)} updates to KUKSA")
 
         except Exception as e:
             print(f"Failed to send data to KUKSA: {e}")

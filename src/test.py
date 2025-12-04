@@ -12,7 +12,7 @@ async def test_data():
 
     try:
         client = VSSClient(
-            host="127.0.0.1",
+            host="localhost",
             port=55555,
             token=token_str,
             root_certificates=Path("certificates/CA.pem"),
@@ -20,24 +20,45 @@ async def test_data():
         client.connect()
         print("✓ Connected to KUKSA DataBroker")
 
-        client.set_current_values({
-            VSSPath.VEHICLE_FUEL_LEVEL: Datapoint(
-                value=40,
-                timestamp=datetime.now()
-            )
-        }
-        )
+        # client.set_current_values({
+        #     VSSPath.VEHICLE_FUEL_LEVEL: Datapoint(
+        #         value=40,
+        #         timestamp=datetime.now()
+        #     )
+        # }
+        # )
+
+        # client.set_current_values({
+        #     VSSPath.VEHICLE_SPEED: Datapoint(
+        #         value=120,
+        #         timestamp=datetime.now()
+        #     )
+        # })
 
         client.set_current_values({
-            VSSPath.VEHICLE_SPEED: Datapoint(
-                value=120,
+            VSSPath.VEHICLE_STATEOFCHARGE_CURRENT: Datapoint(
+                value=20,
                 timestamp=datetime.now()
             )
         })
 
-        response = client.get_current_values([VSSPath.VEHICLE_FUEL_LEVEL])
+        # response = client.get_current_values([VSSPath.VEHICLE_FUEL_LEVEL])
+        response2 = client.get_current_values(
+            [VSSPath.VEHICLE_STATEOFCHARGE_CURRENT])
 
-        print(f"Response: {response}")
+        # print(f"Response: {response}")
+        print(f"Response2: {response2}")
+
+        await asyncio.sleep(2)
+        client.set_current_values({
+            VSSPath.VEHICLE_STATEOFCHARGE_CURRENT: Datapoint(
+                value=10,
+                timestamp=datetime.now()
+            )
+        })
+        response3 = client.get_current_values(
+            [VSSPath.VEHICLE_STATEOFCHARGE_CURRENT])
+        print(f"Response3: {response3}")
 
         client.disconnect()
 
